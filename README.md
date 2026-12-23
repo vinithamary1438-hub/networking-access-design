@@ -24,10 +24,30 @@ VPC: `10.0.0.0/16`, region `ap-south-1`, 2 Availability Zones.
 | db-sg | 3306 | app-sg only |
 
 ## 3. Least-privilege access policy
-(coming next)
+
+Principle: every identity gets only the permissions it needs, on only the resources it needs.
+
+| Identity | Allowed | Not allowed |
+|---|---|---|
+| App server role | Read the one DB secret; write its own logs | Any other secret, S3, IAM changes |
+| Database | Accept connections from app-sg only | Any internet access |
+| Developers | Deploy via a separate role (no standing admin) | Using the app role |
+
+The app role policy is in [`policies/app-role-policy.json`](policies/app-role-policy.json). It has no `*` actions and no `*` resources. Each statement names the exact action and the exact resource ARN.
 
 ## 4. Secrets handling
-(coming next)
+
+- The DB password is stored in AWS Secrets Manager (`myapp/db`), never in code, config files or this repo.
+- The app server gets an IAM role. At startup it calls `GetSecretValue` to fetch the password. No access keys are stored on the server.
+- `.env` files are listed in `.gitignore`.
+- The secret can be rotated in Secrets Manager without changing or redeploying the code.
 
 ## 5. Decisions I made
-(coming next)
+
+- **2 AZs:** if one zone fails, the app keeps running.
+- **App servers in private subnets:** only the load balancer is exposed to the internet.
+- **NAT gateway:** app servers can download updates but nobody can reach them directly.
+- **Database has no internet route:** only app-sg can talk to it.
+- **Secrets Manager over environment variables:** easier rotation and access is audited.
+- **Dummy account ID (`111122223333`):** the policy is a template; replace it with a real account ID before use.
+
