@@ -51,3 +51,36 @@ The app role policy is in [`policies/app-role-policy.json`](policies/app-role-po
 - **Secrets Manager over environment variables:** easier rotation and access is audited.
 - **Dummy account ID (`111122223333`):** the policy is a template; replace it with a real account ID before use.
 
+
+
+## 6. Architecture diagram
+
+```mermaid
+flowchart TB
+  U[Internet users] -->|HTTPS 443| ALB
+  subgraph VPC["VPC 10.0.0.0/16"]
+    subgraph PUB["Public subnets"]
+      ALB[Load balancer - alb-sg]
+      NAT[NAT gateway]
+    end
+    subgraph APP["Private app subnets"]
+      EC2[App servers - app-sg]
+    end
+    subgraph DB["Private DB subnets"]
+      RDS[(Database - db-sg)]
+    end
+  end
+  ALB -->|8080| EC2
+  EC2 -->|3306| RDS
+  EC2 -->|outbound only| NAT
+  EC2 -.->|GetSecretValue via IAM role| SM[Secrets Manager]
+```
+
+## 7. How to read this repo
+
+This is a design-only submission, so there is nothing to run.
+
+1. Read sections 1 and 2 for the network and security groups.
+2. Read section 3 and open `policies/app-role-policy.json` for the access policy.
+3. Read section 4 for how secrets are kept out of the app.
+4. Section 5 explains the decisions I made.
